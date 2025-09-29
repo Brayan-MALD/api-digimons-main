@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>DIGIMON API</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <h1>DIGIMON API 🕷</h1>
+
+  <h2>Lista de Digimon</h2>
+  <div id="lista"></div>
+
+  <h2>Añadir Digimon</h2>
+  <form id="crearForm">
+    <input type="text" id="nombre" placeholder="Nombre (ej: Greymon)" required>
+    <input type="text" id="tipo" placeholder="Tipo" required>
+    <input type="number" id="nivel" placeholder="Nivel" required>
+    <button type="submit">Añadir</button>
+  </form>
+
+  <script>
+    const API = "http://localhost:3000/digimon";
+
+    async function cargarDigimons() {
+      const res = await fetch(API);
+      const data = await res.json();
+      const lista = document.getElementById("lista");
+      lista.innerHTML = "";
+
+      const digimons = data.results || data;
+
+      digimons.forEach(p => {
+        const div = document.createElement("div");
+        div.className = "digimon";
+        div.innerHTML = `
+          <img src="${p.imagen}" alt="${p.nombre}" style="width:120px; height:120px;"><br>
+          <strong>${p.nombre}</strong> (${p.tipo}) - Nivel ${p.nivel} 
+          <br>
+          <button onclick="borrarDigimon('${p.id}')">❌ Borrar</button>
+          <button onclick="actualizarDigimon('${p.id}')">✏️ Actualizar</button>
+        `;
+        lista.appendChild(div);
+      });
+    }
+
+    async function borrarDigimon(id) {
+      await fetch(`${API}/${id}`, { method: "DELETE" });
+      cargarDigimons();
+    }
+
+    async function actualizarDigimon(id) {
+      const nuevoNombre = prompt("Nuevo nombre:");
+      const nuevoNivel = prompt("Nuevo nivel:");
+      if (!nuevoNombre && !nuevoNivel) return;
+
+      await fetch(`${API}/${id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ nombre: nuevoNombre, nivel: nuevoNivel })
+      });
+      cargarDigimons();
+    }
+
+    document.getElementById("crearForm").addEventListener("submit", async e => {
+      e.preventDefault();
+      const nombre = document.getElementById("nombre").value.toLowerCase();
+      const tipo = document.getElementById("tipo").value;
+      const nivel = document.getElementById("nivel").value;
+
+      // Buscar datos en la Digimon API
+      const digiRes = await fetch(`https://digimon-api.vercel.app/api/digimon/name/${nombre}`);
+      if (!digiRes.ok) {
+        alert("Digimon no encontrado en la Digimon API");
+        return;
+      }
+      const digiData = await digiRes.json();
+
+      // Obtengo imagen oficial de la Digimon API
+      const imagen = digiData[0]?.img || "";
+
+      // Enviar al backend con imagen incluida
+      await fetch(API, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ nombre, tipo, nivel, imagen })
+      });
+
+      e.target.reset();
+      cargarDigimons();
+    });
+
+    cargarDigimons();
+  </script>
+</body>
+</html>
